@@ -1,6 +1,6 @@
 [project]
 name = "engineering-audit-kit"
-version = "0.1.0"
+version = "8.0.0"  # 迭代号口径：与 tag v8 对齐（2026-12-03 用户裁定；语义化版本弃用）
 description = "工程审计工具包 — playbook/剧本/配置模板"
 requires-python = ">=3.10"
 dependencies = [
