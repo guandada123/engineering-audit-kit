@@ -10,7 +10,8 @@
 
 | 模式库 | 覆盖 | 何时读 |
 |---|---|---|
-| [PATTERN-silent-failure.md](PATTERN-silent-failure.md) | 静默失败与假通过（8 条模式 + 8 项检测清单） | **每个项目审计必读**，Claw 292 份经验中 49% 属此类 |
+| [PATTERN-silent-failure.md](PATTERN-silent-failure.md) | 静默失败与假通过 | 审调度产物、配置生效、失败率或门禁时 |
+| [配置、时间、计数与验证](PATTERN-input-and-verification.md) | 配置差异、业务日期、计数单位、实际入口与反例 | 需要可以重跑的对照样例时；[来源和去向](REVIEW-2026-12-11-claw.md) |
 
 > 为什么放在最前：通用清单（下面一到八节）讲的是「业界应该怎么做」；
 > 缺陷模式库讲的是「我们已经怎么坏过」。**后者更容易命中，因为同一个坑会在不同仓库重踩。**
