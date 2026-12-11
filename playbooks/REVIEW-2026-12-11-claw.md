@@ -135,11 +135,11 @@
 | `2026-10-22-declare-audit-fix-truth-not-label.md` | 备份→压缩→回写→验证完整闭环（7830B→7226B，余量 +531B） | ✅ 命中「声明/已升级须可grep核验」「同一语义值单一真源」 | 处置工具 `check_memory_visibility.py --fix` 在用 | **非悬空**，教训已蒸馏 |
 | `2026-10-24-container-health-not-rebuildable.md` | 回退 6 项漂移 + 锁 2 项传递依赖 + CI 加 `pip install --dry-run` 步 | ✅ 命中「健康≠可重部署(含build)」「容器」 | QTS CI lint 已加 dry-run；镜像 tag `pre-pillow13` 回滚点 | **非悬空**，教训已蒸馏 |
 | `2026-10-26-check-cmd-can-be-always-green-and-always-red.md` | 5 条 applied 换实跑判据 + 排环守卫 | ✅ 命中「检测须可证伪(绿灯被正样本击破)」「只判不修的判据=永红告警」「判据期望值须唯一」 | `.workbuddy/scripts/weekly_radar_sort.py:74 assign_ring`、`apply_doc_candidates.py:269/327` 均在 | **非悬空**，教训已蒸馏 |
-| `2026-12-03-中台产物bandit三连红-nosec带理由.md` | 加 `# nosec B608` 带理由 + 生成侧预防要求 | ⚠️ 规则层无直接条文（nosec 属工程规范非运行时铁律） | 仓内 5+ 巡检脚本均带带理由 nosec（cal_rsi/fetch_yupen_rss/investor_rss 等） | **低风险非悬空**：处置+仓内惯例在；「生成器就带 nosec」是给中台的隐性要求，未登记为显式判据 |
+| `2026-12-03-中台产物bandit三连红-nosec带理由.md` | 加 `# nosec B608` 带理由 + 生成侧预防要求 | ✅ 已登记可 grep 判据（见结论 3） | 仓内 `# nosec` 共 104 处全部带理由、裸 nosec（同行无理由）= 0；CI 同口径 `bandit -r .workbuddy/scripts/ .workbuddy/lib/ scripts/ src/claw/ -ll --skip B101,B324,B310,B108,B306` rc=0（2026-12-11 实测，含事故原文 `ins_8ef64c9d461a_dispatch_audit_check.py:116`） | **非悬空，已收敛**：判据可机器核验且当前零命中；仅「生成侧显式化」留待中台 SYSTEM 提示词独立变更，见结论 3 |
 
 ### 补查结论
 
 1. **零真悬空**：220 篇无星正文全部有处置痕迹或明确「不处置/已撤销/同族覆盖」终态；无头条目不存在「有教训但完全无去向」的静默流失。
 2. **「待固化」非待办欠账**：36 篇标记中 30 篇未进 auto-promote 链，但 29/30 已评估、15 篇已登记 R 编号——它们是**已定去向、等待规则层容量或用户授权的有记载待项**，不是无主教训。未进链篇目的去向标注实例（标题带 R 编号）：`2026-10-12-decommission-hard-actions.md`（R35·新facet·待固化）、`2026-10-12-make-tests-really-run.md`（R44·新facet·待固化）、`2026-10-13-alpha-cache-no-ttl-froze-two-months.md`（R68·新facet·待固化）；进链篇目如 `2026-11-26-reproduce-on-failed-commit.md` 标注「暂不固化(规则层字符余21)·下次归并→『本地全绿≠CI会绿』」，去向同样明确。
-3. **唯一提示项**：bandit-nosec 教训的「生成器侧带 nosec」未登记为可检测判据（属生成侧规范），与 12-03 事故的直接处置（`9a1c8105`）同在，风险低；如需彻底闭环，可在中台巡检脚本生成器加「生成即带带理由 nosec」的模板要求。
+3. **唯一提示项已收敛**：bandit-nosec 的「nosec 必须带理由」已可机器核验——2026-12-11 实测 Claw 工作树 `# nosec` 共 104 处全部带理由、裸 nosec（同行无理由）= 0，CI 同口径 bandit 全扫 rc=0（含事故原文 `ins_8ef64c9d461a_dispatch_audit_check.py:116` 带理由注释）。判据：`grep -rn "# nosec[[:space:]]*$" scripts/ .workbuddy/scripts/ .workbuddy/lib/ src/` 应为 0；若 CI bandit 口径变更，同一 grep 仍兜底。12-03 事故的直接处置（`9a1c8105`）在库。留给中台的「生成器侧生成即带带理由 nosec」属中台 SYSTEM 提示词变更，不阻塞本台账。
 4. **边界声明收敛**：上文「不能据此断言所有工程经验已蒸馏」在 220 篇层面已用机器核验收敛——在「处置痕迹存在 + 关键篇目细查」两层证据下可断言：**无星正文无未被记载去向的静默悬空**；剩余差异仅是「已蒸馏到规则层」vs「已评估留档/同族覆盖」的形态差异，不是流失。
