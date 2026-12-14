@@ -1,41 +1,20 @@
-# P1-2 判定：`test_no_new_hardcoded_paths.py` 跨仓门禁「去分叉」结论
+# P1-2 判定：保留两仓硬编码路径门禁的独立实现
 
-> 判定日期：2026-12-13　｜　判定人：AI 助手（经用户授权自主执行）　｜　性质：**判定结论，不改码**
-> 触发：HANDOFF P1-2「Claw 275 行 vs SIC 240 行，需判定『是否真的需同步』」
-> 结论：**声明不需同步**——两份门禁核心逻辑已同源，差异全是扫描域适配与用例适配性省略，不构成需统一的分叉。
+2026-12-14 正式更正 12-13 判定：StockInsight 的门禁源自 Claw，但“去注释后逐字一致”“StockInsight 扫全仓”“差异只是扫描域和用例数”不成立。**保留独立实现，不强行同步。** 这是维护决策，不是对两个门禁行为等价的认定。
 
----
+## 可复核证据
 
-## 一、结论（一句话）
+对照 Claw `tests/test_no_new_hardcoded_paths.py` 和 StockInsight `backend/tests/test_no_new_hardcoded_paths.py`：
 
-**两份门禁不是「分叉」，是「同源移植 + 仓库结构适配」。强行统一会破坏各自的扫描域正确性，判定为不需同步。**
-
-## 二、证据（全部机器取证，非凭记忆）
-
-| # | 证据 | 结果 |
+| 检查 | Claw | StockInsight |
 |---|---|---|
-| 1 | SIC 版文件头（1-4 行） | 明写「**移植自 Claw 的同名门禁**（2026-10-12 跨项目治理）」，即同源关系由作者自述确认 |
-| 2 | 核心函数 `_code_hits` 函数体 diff（去注释后） | **逐字一致**——含 docstring 状态机、FSTRING_MIDDLE 双 token 收集、解析失败退回原口径等全部判定逻辑 |
-| 3 | 五条判据文档化（两版文件头） | 判据 ①~⑤ 完全一致（新文件/超基线/少基线/腐烂条目/code_only 无余量） |
-| 4 | 扫描域（唯一结构性差异） | Claw：扫 `.workbuddy/scripts/`、键=文件名；SIC：扫全仓 `git ls-files` 代码文件（EXTS `.py/.sh/.ts/.tsx/.js/.vue` + SKIP `.venv/node_modules/dist/build`）、键=相对路径。**由仓库结构决定，不是漂移** |
-| 5 | 用例清单差集 | Claw 6 用例 vs SIC 5 用例。Claw 多 `test_code_baseline_has_no_stale_zero_entries`（code_only 层过期条目守卫）；SIC 无此用例 |
-| 6 | 当前状态 | Claw **6 passed**（venv 实测 4.19s）；SIC **5 passed**（`.venv` 实测 0.31s）。均绿 |
+| `_code_hits` | 两边都使用词元区分注释、文档串及字符串，并处理 `FSTRING_MIDDLE`。去掉 COMMENT 和非语义 NL 后，两边词元序列仍不同。 | 函数文档串不同：含文档串的完整 AST 不同；本次排除函数首条文档串后，其余语句 AST 相同。不能据此推出整个门禁等价。 |
+| 扫描范围与基线键 | `.workbuddy/scripts/` 顶层 `*.py`，按跟踪清单过滤，键为文件名。 | `REPO` 指向 `backend/`；`git -C backend ls-files` 枚举该子树，再用 EXTS 和 SKIP 过滤。键相对 `backend/`；即使列表中有 `.ts` / `.vue` 也不代表扫描同级前端。 |
+| git 不可用、超时或返回非零 | `_tracked_py()` 返回 `None`，两种扫描退回顶层 `*.py` glob，可能含未跟踪文件。 | `_tracked_code()` 返回 `None`，`scan()` / `scan_code_only()` 直接返回空映射，不回退到工作树。空扫描不证明无硬编码。 |
+| 用例边界 | 另有 `test_code_baseline_has_no_stale_zero_entries`。 | 没有该用例。12-13 记录为两层基线均空，若基线开始积累，应重评。 |
 
-## 三、差异逐项归因（证明「差异=适配，非分叉」）
+复核方法：用 `ast.parse` 提取 `_code_hits`，比较忽略位置的 `ast.dump`；再仅去除函数首条文档串比较语句树。词元对比保留字符串常量，不将 docstring 当注释。12-13 的 6/5 项分别通过只说明当时各自用例绿，不是跨仓等价证明。
 
-| 差异 | 归因 | 是否需同步 |
-|---|---|---|
-| 行数 275 vs 240 | Claw 版注释更长（f-string 坑、ruff format 坑、判据⑤动机等实测记录更长）| 否——注释不构成逻辑分叉 |
-| 扫描域 `.workbuddy/scripts/` vs 全仓代码 | Claw 的硬编码风险面只在 `.workbuddy/scripts/`；SIC 是全仓后端+前端混仓，需 EXTS/SKIP 过滤 | 否——**统一反而会错**（Claw 若扫全仓会漏掉脚本目录外的治理目标；SIC 若只扫子目录会漏前端 .ts/.vue）|
-| 键格式 文件名 vs 相对路径 | 同扫描域差异的必然结果 | 否 |
-| SIC 缺 `test_code_baseline_has_no_stale_zero_entries`（code_only 层）| SIC 当前 code_only 基线与 files 层基线均为**空表**、实测 0——该守卫针对「基线里有已清零文件」场景，空表无适用对象 | **适配性省略，非缺陷**。若将来 SIC code_only 基线非空，应补上该守卫 |
+## 重新评估条件
 
-## 四、判定边界（什么情况说明我错了）
-
-1. 若 SIC 将来 code_only 基线非空，且新增了已清零条目——此时**应**补 `test_code_baseline_has_no_stale_zero_entries` 到 SIC（当前空表场景豁免失效）。
-2. 若发现 Claw 或 SIC 的 PATTERN（`/Users/guan|/Volumes/ZHITAI`）或五条判据有实质逻辑改动而另一侧未跟随——重新打开本判定。
-
-## 五、后续动作
-
-- **不改码**（判定为不需同步）。
-- 若想在机制上防未来漂移：把两份的「判据五条 + PATTERN 双根 + FSTRING_MIDDLE 处理」提取为共享断言库（如 `EAK/scripts/`），各仓引用。**但这是可选增强，非本判定要求**——按「不做成消费方 CI 门会把多仓发布节奏耦死」（EAK README:128）的既有决策，不主动推进。
+匹配模式、词元分类、扫描根、git 失败处理或基线结构发生变化时，应分别核对两仓预期；要提取共享算法，先以同一组边界输入约定需要一致的行为。本次仅更正文档，不改任一消费仓门禁或 CI。
